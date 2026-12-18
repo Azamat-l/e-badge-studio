@@ -97,7 +97,10 @@ ${questions.map(([q,a]) => `<details><summary>${q}</summary><p>${a}</p></details
         operatingSystem:"Web", screenshot:base+image, description:i18n.translate(code, "aboutText"),
         offers:{"@type":"Offer", price:"0", priceCurrency:"USD"}
       };
-      const verification = file ? "" : '<meta name="google-site-verification" content="GtH8N146t5208o7qNwAxW-Z-HuehWyi_jsxyhJxBIqQ">';
+      const verification = file ? "" : [
+        '<meta name="google-site-verification" content="GtH8N146t5208o7qNwAxW-Z-HuehWyi_jsxyhJxBIqQ">',
+        '<meta name="msvalidate.01" content="EC505C0FDFF1019073C620C9828C0AC4">'
+      ].join("\n");
       write(file, body.replace('<html lang="ru">', file ? `<html ${attrs} data-locale="${code}">` : '<html lang="ru">')
         .replace("<title>E-badge studio</title>", () => `${verification}
 ${head(file, title, description)}
