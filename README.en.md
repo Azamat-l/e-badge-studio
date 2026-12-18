@@ -3,7 +3,8 @@
 <p align="center"><a href="README.md">Русский</a> · <strong>English</strong></p>
 
 <p align="center">
-  Add text, documents, photos, videos and GIFs to your badge directly from your browser.<br>
+  Add text, documents, photos, videos and GIFs to your badge directly from your browser.<br><br>
+  <strong><a href="https://azamat-l.github.io/e-badge-studio/">Open E-badge studio ↗</a></strong><br><br>
   <a href="docs/guide.md">Guide (in Russian)</a> · <a href="#getting-started">Getting started</a> · <a href="#compatibility">Compatibility</a>
 </p>
 
@@ -16,10 +17,11 @@ Keep a formula sheet, study notes or a glossary on your badge. Paste text or ope
 
 ## Getting started
 
-1. Select **Code → Download ZIP** and extract the archive.
-2. Open `index.html` in Chrome or Edge. On Windows, you can also run `start.cmd`.
-3. Add text or media and check the preview.
-4. Enable Bluetooth on your badge, click the send button and select your device.
+1. Open [E-badge studio](https://azamat-l.github.io/e-badge-studio/) in Chrome or Edge.
+2. Add text or media and check the preview.
+3. Enable Bluetooth on your badge, click the send button and select your device.
+
+**To work offline**, select **Code → Download ZIP**, extract the archive and open `index.html`. On Windows, you can also run `start.cmd`.
 
 ![A calculus cheat sheet in the editor and on the round badge display](docs/images/editor-en.png)
 
