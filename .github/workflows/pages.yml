@@ -4,6 +4,11 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+    inputs:
+      notify:
+        description: Submit the published sitemap URLs to IndexNow
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,6 +29,9 @@ jobs:
       - run: node .github/scripts/build-pages.cjs
       - run: node .github/scripts/test-search.cjs
       - run: node .github/scripts/test-transfer.cjs
+      - if: inputs.notify
+        run: |
+          openssl rand -hex 24 > dist/indexnow.txt
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
@@ -42,3 +50,31 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Notify IndexNow
+        if: inputs.notify
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          node --input-type=module <<'JS'
+          import {setTimeout as delay} from "node:timers/promises";
+          const site = "https://azamat-l.github.io/e-badge-studio/";
+          if (new URL(process.env.SITE).href !== site) throw Error("Unexpected site");
+          async function read(file) {
+            for (let i = 0; i < 10; i++) {
+              const response = await fetch(site + file);
+              if (response.ok) return (await response.text()).trim();
+              await delay(5000);
+            }
+            throw Error("Missing " + file);
+          }
+          const key = await read("indexnow.txt");
+          if (!/^[a-f0-9]{48}$/.test(key)) throw Error("Unexpected verification file");
+          const urlList = [...(await read("sitemap.xml")).matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
+          if (!urlList.length || !urlList.every(url => new URL(url).href.startsWith(site))) throw Error("Invalid sitemap");
+          const result = await fetch("https://api.indexnow.org/indexnow", {
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({host:new URL(site).hostname, key, keyLocation:site+"indexnow.txt", urlList})
+          });
+          console.log("IndexNow", result.status, "URLs", urlList.length);
+          if (!result.ok) throw Error("Submission failed");
+          JS
