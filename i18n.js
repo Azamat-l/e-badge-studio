@@ -258,9 +258,15 @@ const BadgeI18n = (() => {
     }
     return "en";
   }
+  // The static Pages build uses the same translations as the offline editor.
+  let language;
+  if (typeof document === "undefined") {
+    return { names, translate(code, key) { language = code; return t(key); } };
+  }
+  const pageLanguage = document.documentElement.dataset.locale;
   const remembered = read("beambox-language");
-  let automatic = !languages.includes(remembered);
-  let language = automatic ? browserLanguage() : remembered;
+  let automatic = !pageLanguage && !languages.includes(remembered);
+  language = pageLanguage || (automatic ? browserLanguage() : remembered);
   const themeOptions = ["system", "light", "dark"];
   const rememberedTheme = read("beambox-site-theme");
   let siteTheme = themeOptions.includes(rememberedTheme) ? rememberedTheme : "system";
@@ -291,7 +297,13 @@ const BadgeI18n = (() => {
   function translateStatic() {
     document.documentElement.lang = language === "zh" ? "zh-Hans" : language;
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
-    document.title = t("title");
+    const guide = document.getElementById("guide-link");
+    if (guide) {
+      document.title = language === "ru" ? "E-badge studio — редактор для значков Beambox" :
+        t("title") + " — " + t("intro") + " · Beambox";
+      guide.href = "guide-" + language + ".html";
+      guide.textContent = t("about") + " · FAQ";
+    } else document.title = t("title");
     for (const [attribute, destination] of [["data-i18n", null], ["data-i18n-label", "aria-label"], ["data-i18n-title", "title"], ["data-i18n-placeholder", "placeholder"], ["data-i18n-alt", "alt"]]) {
       for (const node of document.querySelectorAll(`[${attribute}]`)) {
         const label = t(node.getAttribute(attribute));
@@ -333,6 +345,9 @@ const BadgeI18n = (() => {
     if (!languages.includes(languageSelect.value)) return;
     automatic = false;
     save("beambox-language", languageSelect.value);
+    if (pageLanguage && location.protocol === "https:") {
+      history.replaceState(null, "", languageSelect.value + ".html" + location.search + location.hash);
+    }
     applyLanguage(languageSelect.value);
   });
   window.addEventListener("languagechange", () => {

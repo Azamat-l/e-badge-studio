@@ -22,6 +22,7 @@ jobs:
           persist-credentials: false
       - uses: actions/configure-pages@v5
       - run: node .github/scripts/build-pages.cjs
+      - run: node .github/scripts/test-search.cjs
       - run: node .github/scripts/test-transfer.cjs
       - uses: actions/upload-pages-artifact@v4
         with:

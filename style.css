@@ -622,6 +622,15 @@ select,select:disabled,.preferences select {
 }
 
 .project-note { margin-top: 12px; color: var(--muted); font-size: 13px; line-height: 20px; text-align: center; text-wrap: balance; }
+.project-note a, .manual a { color: var(--accent-ink); text-underline-offset: .2em; }
+main.manual { width: min(92%, 760px); margin-inline: auto; line-height: 1.65; }
+.manual h1 { font-size: clamp(26px, 5vw, 40px); line-height: 1.15; margin-block: 1em .5em; }
+.manual li { margin-block: .6em; }
+.manual a.launch { background: #c2e465; color: #191c18; font-weight: 650; display: inline-block; padding: 10px 20px; border-radius: 12px; text-decoration: none; }
+.manual img { display: block; width: 100%; margin-block: 24px; border-radius: 14px; }
+.manual details { border-bottom: 1px solid var(--line); padding-block: 14px; }
+.manual summary { cursor: pointer; font-weight: 600; }
+.manual nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 14px; margin-block: 24px; }
 
 #site-language { field-sizing: content; }
 #site-language option::before { min-width: 2ch; }

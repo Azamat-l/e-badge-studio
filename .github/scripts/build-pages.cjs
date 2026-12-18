@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, "../..");
 const output = path.join(root, "dist");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const files = [
-  "index.html", "style.css", "nano-reference.png",
+  "index.html", "style.css", "nano-reference.png", "favicon.svg",
   ...Array.from(html.matchAll(/<script defer src="([^"]+)"/g), match => match[1]),
   "model-data.js", "nikko-data.js",
   "vendor/markdown-it.js", "vendor/docx-preview.js", "vendor/jszip.js", "vendor/pdf-text.js",
@@ -20,4 +20,4 @@ for (const name of files) {
   fs.mkdirSync(path.dirname(target), {recursive: true});
   fs.copyFileSync(file, target);
 }
-console.log("Pages assets:", files.length);
+require("./search-pages.cjs")(root, output, html);

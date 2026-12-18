@@ -5,7 +5,7 @@
 <p align="center">
   Add text, documents, photos, videos and GIFs to your badge directly from your browser.<br><br>
   <strong><a href="https://azamat-l.github.io/e-badge-studio/">Open E-badge studio ↗</a></strong><br><br>
-  <a href="docs/guide.md">Guide (in Russian)</a> · <a href="#getting-started">Getting started</a> · <a href="#compatibility">Compatibility</a>
+  <a href="https://azamat-l.github.io/e-badge-studio/guide-en.html">Quick start and FAQ</a> · <a href="#getting-started">Getting started</a> · <a href="#compatibility">Compatibility</a>
 </p>
 
 <p align="center">

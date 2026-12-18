@@ -5,7 +5,7 @@
 <p align="center">
   Добавляйте текст, документы, фото, видео и GIF на значок прямо из браузера.<br><br>
   <strong><a href="https://azamat-l.github.io/e-badge-studio/">Открыть E-badge studio ↗</a></strong><br><br>
-  <a href="docs/guide.md">Руководство</a> · <a href="#запуск">Запуск</a> · <a href="#совместимость">Совместимость</a>
+  <a href="https://azamat-l.github.io/e-badge-studio/guide-ru.html">Быстрый старт и FAQ</a> · <a href="docs/guide.md">Руководство</a> · <a href="#совместимость">Совместимость</a>
 </p>
 
 <p align="center">
