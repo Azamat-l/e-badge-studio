@@ -79,8 +79,11 @@ html:has(#about[open]) { overflow: hidden; }
 #ble-help header { display:flex; align-items:center; justify-content:space-between; }
 #ble-help header button { padding:0; width:36px; min-height:36px; font-size:22px; }
 #ble-help p { margin-block:14px; line-height:1.55; }
-#ble-help a { color:var(--accent-ink); overflow-wrap:anywhere; text-underline-offset:3px; }
-#ble-help #ble-retry { display:block; width:100%; margin-top:20px; }
+#ble-notice { display:flex; align-items:center; gap:12px; max-width:860px; padding:8px 16px 16px; margin:auto; }
+#ble-reason { flex:1; overflow-wrap:anywhere; }
+#ble-dismiss { padding:0; min-height:32px; width:32px; font-size:20px; }
+#package-image { display:block; margin:auto; border-radius:50%; }
+#package-send { display:block; width:100%; margin-top:20px; }
 #about header,#about address,#about a { display: flex; align-items: center; gap: 10px; }
 #about header { justify-content: space-between; }
 #about header button { width: 36px; min-height: 36px; padding: 0; }
@@ -356,6 +359,9 @@ button.primary { color: #1b1c1e; background: var(--highlight); border-color: tra
 button.primary:hover:enabled { background: color-mix(in srgb,var(--highlight) 78%,white); border-color: transparent; }
 button.primary:disabled { background: var(--selected); color: var(--muted); }
 .delivery progress,.delivery .message { grid-column: 1/-1; }
+.handoff { grid-column:1/-1; color:var(--secondary); }
+.handoff summary { cursor:pointer; font-size:13px; }
+.handoff button { margin-block-start:10px; margin-inline-end:6px; }
 .storage { grid-column: 1/-1; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .storage-info,.storage-base { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; }
 .storage-info strong { color: var(--ink); font-weight: 600; }

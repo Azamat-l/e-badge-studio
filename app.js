@@ -105,6 +105,8 @@
     const hasPages = pages.length > 0 && !pending && !fileRead;
     const hasContent = editingMedia ? media.ready : hasPages;
     download.disabled = busy || !hasContent;
+    byId("package-save").disabled = busy || connecting || !hasContent;
+    byId("package-open").disabled = busy || connecting;
     download.hidden = editingMedia && !media.photos;
     send.disabled = busy || connecting || !hasContent;
     sendOne.disabled = send.disabled;
@@ -271,6 +273,7 @@
 
   async function loadFile(file, assets = [], keepPage = false) {
     if (!file || busy) return;
+    if (/\.ebadge$/i.test(file.name)) return openPackage(file);
     fileRead?.abort();
     const controller = new AbortController();
     fileRead = controller;
@@ -405,39 +408,29 @@
   next.addEventListener("click", () => { pageIndex++; showPage(); });
   pageSelect.addEventListener("change", () => { pageIndex = Number(pageSelect.value); showPage(); });
 
-  const bleHelp = byId("ble-help");
   function needsBluetooth() {
-    if (Beambox.canConnect()) return false;
-    const secure = window.isSecureContext !== false;
-    const apple = Beambox.appleMobile();
-    const firefox = /Firefox\//.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
-    const link = byId("ble-extension");
-    const path = byId("ble-path");
-    byId("ble-reason").textContent = t("noBluetooth");
-    byId("ble-secure").hidden = secure;
-    link.hidden = !secure || !(apple || firefox);
-    path.hidden = link.hidden;
-    if (!link.hidden) {
-      path.textContent = apple ? t("bleSafari") : t("bleFirefox");
-      link.href = apple ? "https://apps.apple.com/app/id6761301368" : "https://addons.mozilla.org/firefox/addon/webbt/";
-      link.textContent = apple ? "beacio · App Store ↗" : "WebBT · Mozilla Add-ons ↗";
-    }
-    bleHelp.showModal();
+    if (BadgeConnection.check()) return false;
+    document.querySelector(".handoff").open = true;
+    message("transfer-status", msg("noBluetooth"), true);
     return true;
   }
-  byId("ble-retry").addEventListener("click", () => {
-    bleHelp.close();
-    connect.click();
-  });
 
   async function chooseBadge(openImmediately = true) {
     let selected;
-    selected = await Beambox.connect(() => {
-      if (device !== selected) return;
-      device = null;
-      if (!busy) message("transfer-status", msg("connectionClosed"));
-      updateControls();
-    }, openImmediately, paintStorage);
+    BadgeConnection.show(t("chooseBadge"));
+    try {
+      selected = await Beambox.connect(() => {
+        if (device !== selected) return;
+        device = null;
+        if (!busy) message("transfer-status", msg("connectionClosed"));
+        updateControls();
+      }, openImmediately, paintStorage);
+      BadgeConnection.show("");
+    } catch (error) {
+      BadgeConnection.show(error?.name === "NotFoundError" ? t("noDeviceFound")
+        : error?.message || t("badgeLostWhileConnecting"));
+      throw error;
+    }
     if (resume?.deviceId !== selected.id) resume = null;
     knownDevice = selected;
     device = selected.connected ? selected : null;
@@ -445,7 +438,7 @@
     return selected;
   }
 
-  connect.addEventListener("click", async () => {
+  BadgeConnection.bind(async () => {
     if (device) {
       device.disconnect();
       device = null;
@@ -459,9 +452,11 @@
     connecting = true;
     progress.hidden = true;
     message("transfer-status", "");
-    updateControls();
     try {
-      await chooseBadge();
+      const picking = chooseBadge();
+      connect.disabled = true;
+      send.disabled = sendOne.disabled = true;
+      await picking;
       message("transfer-status", resume ? msg("resumeConnected", { index: resume.index + 1 }) : msg("badgeReady"));
     } catch (error) {
       const cancelled = error.name === "NotFoundError";
@@ -565,11 +560,58 @@
     return frames;
   }
 
-  async function outputPages(mode) {
-    const isMedia = editingMedia;
-    const toBadge = mode !== "download";
-    const hasContent = isMedia ? media.ready : !pending && !fileRead && pages.length > 0;
-    if (busy || connecting || !hasContent || (!toBadge && isMedia && !media.photos)) return;
+  const packageDialog = byId("ble-help");
+  const packageInput = byId("package-file");
+  let imported = null;
+  byId("package-open").onclick = () => packageInput.click();
+  packageInput.onchange = () => {
+    const file = packageInput.files[0];
+    packageInput.value = "";
+    if (file) void openPackage(file);
+  };
+  byId("package-save").onclick = () => void outputPages("export");
+  packageDialog.onclose = () => {
+    imported = null;
+    URL.revokeObjectURL(byId("package-image").src);
+    byId("package-image").removeAttribute("src");
+  };
+  byId("package-send").onclick = () => {
+    const data = imported;
+    packageDialog.close();
+    if (data) void outputPages("import", data);
+  };
+  async function openPackage(file) {
+    if (busy || connecting || needsBluetooth()) return;
+    busy = true;
+    updateControls();
+    message("transfer-status", msg("readingDocument"));
+    try {
+      imported = await BadgePackage.unpack(file);
+      const {frames, animation} = imported;
+      const bytes = Beambox.fileBytes(frames, animation);
+      if (bytes > capacity) throw localizedError("storageFull");
+      byId("package-info").textContent = file.name + " · " +
+        (animation ? new Intl.NumberFormat(BadgeI18n.language, {style:"unit", unit:"second"}).format(animation.sequence.length * animation.frameMs / 1000) : format(pageCount(frames.length))) +
+        " · " + byteLabel(bytes);
+      byId("package-image").src = URL.createObjectURL(new Blob([frames[animation?.sequence[0] ?? 0]], {type:"image/jpeg"}));
+      message("transfer-status", "");
+      packageDialog.showModal();
+    } catch (error) {
+      imported = null;
+      const reason = error.translation || msg("fileOpenError");
+      message("transfer-status", reason, true);
+      BadgeConnection.show(format(reason));
+    } finally {
+      busy = false;
+      updateControls();
+    }
+  }
+
+  async function outputPages(mode, data = null) {
+    const isMedia = Boolean(data) || editingMedia;
+    const toBadge = mode !== "download" && mode !== "export";
+    const hasContent = data || (isMedia ? media.ready : !pending && !fileRead && pages.length > 0);
+    if (busy || connecting || !hasContent || (mode === "download" && isMedia && !media.photos)) return;
     let target = device || knownDevice;
     if (toBadge && !target && needsBluetooth()) return;
     const firstIndex = isMedia ? 0 : mode === "selected" ? pageIndex : mode === "all" ? (resume?.index ?? 0) : 0;
@@ -587,11 +629,17 @@
         target = await chooseBadge(!isMedia);
         message("transfer-status", msg("encoding"));
       }
-      const { frames: allFrames, animation } = await prepareBatch(batch);
+      const result = data || await prepareBatch(batch);
+      if (mode === "export") {
+        saveFile(BadgePackage.pack(result), "E-badge.ebadge");
+        message("transfer-status", msg("downloadReady"));
+        return;
+      }
+      const { frames: allFrames, animation } = result;
       const frames = isMedia ? allFrames : allFrames.slice(firstIndex, firstIndex + totalPages);
       const uploadCount = animation ? 1 : frames.length;
       if (toBadge) {
-        batch.sentTo = null;
+        if (!data) batch.sentTo = null;
         transfer = { left: Beambox.fileBytes(frames, animation) };
         paintStorage();
         progress.value = 0;

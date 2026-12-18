@@ -33,7 +33,7 @@ const browser = { userAgent: "Android" };
 const api = vm.runInNewContext(fs.readFileSync("dist/badge.js", "utf8") + "\nBeambox", {
   navigator: browser,
   BadgeI18n: { t: String, msg: String, error: key => new Error(key) },
-  TextEncoder, TextDecoder, performance, setTimeout: fn => fn(),
+  TextEncoder, TextDecoder, performance, clearTimeout, setTimeout: (fn, ms) => ms === 90000 ? undefined : fn(),
 });
 async function test() {
   assert.equal(api.canConnect(), false);

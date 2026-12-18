@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const {createHash} = require("node:crypto");
 const help = require("./help.cjs");
 const base = "https://azamat-l.github.io/e-badge-studio/";
 const lang = code => code === "zh" ? "zh-Hans" : code;
@@ -10,6 +11,11 @@ module.exports = (root, output, html) => {
   const read = f => fs.readFileSync(path.join(root, f), "utf8");
   const i18n = vm.runInNewContext(read("translations.js") + "\n" + read("i18n.js") + "\nBadgeI18n");
   const codes = Object.keys(i18n.names);
+  // Avoid mixing a cached connection handler with a newer version of the page.
+  html = html.replace(/(src|href)="([\w.-]+\.(?:css|js))"/g, (_, attr, name) => {
+    const hash = createHash("sha256").update(read(name)).digest("hex").slice(0,12);
+    return `${attr}="${name}?v=${hash}"`;
+  });
   const urls = [];
   function write(file, value) {
     fs.writeFileSync(path.join(output, file || "index.html"), value);

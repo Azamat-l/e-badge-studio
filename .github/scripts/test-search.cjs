@@ -12,7 +12,7 @@ for (const url of urls) {
   const links = [...page.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)];
   assert.equal(new Set(links.map(m => m[1])).size, 19);
   for (const [, , target] of links) assert(urls.has(target), target);
-  for (const [, file] of page.matchAll(/(?:src|href)="([\w.-]+)"/g)) {
+  for (const [, file] of page.matchAll(/(?:src|href)="([\w.-]+)(?:\?v=[a-f0-9]+)?"/g)) {
     assert(fs.existsSync(path.join(root, file)), file);
   }
   assert(page.includes('property="og:image"'));

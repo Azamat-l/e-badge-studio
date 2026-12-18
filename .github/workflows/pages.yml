@@ -29,6 +29,7 @@ jobs:
       - run: node .github/scripts/build-pages.cjs
       - run: node .github/scripts/test-search.cjs
       - run: node .github/scripts/test-transfer.cjs
+      - run: node .github/scripts/test-handoff.cjs
       - if: inputs.notify
         run: |
           openssl rand -hex 24 > dist/indexnow.txt

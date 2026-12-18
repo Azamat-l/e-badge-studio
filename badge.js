@@ -108,20 +108,13 @@ const Beambox = (() => {
   }
 
   const sessions = new Map();
-  // Extensions may install the API after the editor has loaded.
-  function canConnect() {
-    return typeof navigator.bluetooth?.requestDevice === "function";
-  }
   function appleMobile() {
     return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   }
   async function connect(onDisconnect, openImmediately = true, onSpace = () => {}) {
     if (!canConnect()) throw localizedError("noBluetooth");
-    const device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: [serviceId],
-    });
+    const device = await pickDevice();
 
     if (!device?.gatt?.connect) throw localizedError("missingService");
     if (!sessions.has(device.id)) sessions.set(device.id, { sent: 0 });
@@ -375,5 +368,20 @@ const Beambox = (() => {
     };
   }
 
-  return { connect, fileBytes, canConnect, appleMobile };
+  function canConnect() {
+    try { return typeof navigator.bluetooth?.requestDevice === "function"; }
+    catch { return false; }
+  }
+  async function pickDevice() {
+    const selection = navigator.bluetooth.requestDevice({
+      acceptAllDevices: true, optionalServices: [serviceId]
+    });
+    let timer;
+    try {
+      return await Promise.race([selection, new Promise((_, reject) => {
+        timer = setTimeout(() => reject(localizedError("noDeviceFound")), 90000);
+      })]);
+    } finally { clearTimeout(timer); }
+  }
+  return { connect, fileBytes, appleMobile, canConnect };
 })();

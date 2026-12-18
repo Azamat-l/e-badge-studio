@@ -7,6 +7,7 @@
   <title>E-badge studio</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
+  <script defer src="connection.js"></script>
   <script defer src="translations.js"></script>
   <script defer src="i18n.js"></script>
   <script defer src="vendor/jpeg-js-encoder.js"></script>
@@ -14,6 +15,7 @@
   <script defer src="document-layout.js"></script>
   <script defer src="documents.js"></script>
   <script defer src="badge.js"></script>
+  <script defer src="handoff.js"></script>
   <script defer src="media.js"></script>
   <script defer src="app.js"></script>
   <script defer src="palette.js"></script>
@@ -45,6 +47,10 @@
         </div>
       </div>
     </div>
+    <aside id="ble-notice" role="status" hidden>
+      <span id="ble-reason"></span>
+      <button type="button" id="ble-dismiss" data-i18n-label="closeModel" aria-label="Закрыть">×</button>
+    </aside>
   </header>
   <section id="palette" popover aria-labelledby="palette-heading">
     <div class="palette-head">
@@ -77,7 +83,7 @@
             <strong id="filename">Перетащите файл сюда</strong>
             <span id="filehint">TXT, PDF, DOCX, Markdown</span>
           </div>
-          <input id="file" type="file" accept=".txt,.pdf,.docx,.md,.markdown" hidden>
+          <input id="file" type="file" accept=".txt,.pdf,.docx,.md,.markdown,.ebadge" hidden>
           <button id="pick" type="button" class="secondary" data-i18n="selectFile">Выбрать файл</button>
         </div>
         <label class="sr-only" for="source" data-i18n="badgeText">Текст на экране</label>
@@ -250,19 +256,24 @@
       </div>
       <progress id="progress" max="1" value="0" data-i18n-label="progress" hidden></progress>
       <p id="transfer-status" class="message" aria-live="polite" hidden></p>
+      <details class="handoff">
+        <summary data-i18n="handoffTitle">Передача через другое устройство</summary>
+        <p data-i18n="handoffHelp"></p>
+        <button type="button" class="secondary" id="package-save" disabled>↓ .ebadge</button>
+        <button type="button" class="secondary" id="package-open">↑ .ebadge</button>
+        <input type="file" id="package-file" hidden>
+      </details>
     </section>
     <footer class="project-note" data-i18n="projectNote">E-badge studio — бесплатный независимый проект. Он не связан с производителем Beambox и не одобрен им. Все товарные знаки принадлежат их владельцам.</footer>
   </main>
-  <dialog id="ble-help" aria-labelledby="ble-title" aria-describedby="ble-reason">
+  <dialog id="ble-help" aria-labelledby="ble-title">
     <header>
-      <h2 id="ble-title">Web Bluetooth</h2>
+      <h2 id="ble-title">E-badge studio · .ebadge</h2>
       <form method="dialog"><button data-i18n-label="closeModel" autofocus>×</button></form>
     </header>
-    <p id="ble-reason"></p>
-    <p id="ble-path" dir="auto"></p>
-    <a id="ble-extension" target="_blank" rel="noopener noreferrer"></a>
-    <a id="ble-secure" href="https://azamat-l.github.io/e-badge-studio/" target="_blank" rel="noopener noreferrer">https://azamat-l.github.io/e-badge-studio/ ↗</a>
-    <button class="primary" type="button" id="ble-retry" data-i18n="connect">Подключить</button>
+    <p id="package-info"></p>
+    <img id="package-image" alt="" width="180" height="180">
+    <button class="primary" type="button" id="package-send" data-i18n="sendBadge"></button>
   </dialog>
   <dialog id="about" aria-labelledby="about-title">
     <header>

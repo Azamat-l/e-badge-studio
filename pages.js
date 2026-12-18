@@ -7,7 +7,9 @@ const BadgePages = (() => {
   const pageLimit = 150;
   const textLimit = 256 * 1024;
   const encoder = new TextEncoder();
-  const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+  const segmenter = typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
+    : { segment: text => Array.from(text, segment => ({ segment })) };
   const themes = {
     dark: { background: "#000000", ink: "#ffffff", accent: "#ffffff" },
     paper: { background: "#ffffff", ink: "#000000", accent: "#000000" },
