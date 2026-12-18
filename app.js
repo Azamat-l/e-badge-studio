@@ -405,6 +405,31 @@
   next.addEventListener("click", () => { pageIndex++; showPage(); });
   pageSelect.addEventListener("change", () => { pageIndex = Number(pageSelect.value); showPage(); });
 
+  const bleHelp = byId("ble-help");
+  function needsBluetooth() {
+    if (Beambox.canConnect()) return false;
+    const secure = window.isSecureContext !== false;
+    const apple = Beambox.appleMobile();
+    const firefox = /Firefox\//.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+    const link = byId("ble-extension");
+    const path = byId("ble-path");
+    byId("ble-reason").textContent = t("noBluetooth");
+    byId("ble-secure").hidden = secure;
+    link.hidden = !secure || !(apple || firefox);
+    path.hidden = link.hidden;
+    if (!link.hidden) {
+      path.textContent = apple ? t("bleSafari") : t("bleFirefox");
+      link.href = apple ? "https://apps.apple.com/app/id6761301368" : "https://addons.mozilla.org/firefox/addon/webbt/";
+      link.textContent = apple ? "beacio · App Store ↗" : "WebBT · Mozilla Add-ons ↗";
+    }
+    bleHelp.showModal();
+    return true;
+  }
+  byId("ble-retry").addEventListener("click", () => {
+    bleHelp.close();
+    connect.click();
+  });
+
   async function chooseBadge(openImmediately = true) {
     let selected;
     selected = await Beambox.connect(() => {
@@ -430,6 +455,7 @@
       message("transfer-status", msg("badgeDisconnected"));
       return;
     }
+    if (needsBluetooth()) return;
     connecting = true;
     progress.hidden = true;
     message("transfer-status", "");
@@ -545,6 +571,7 @@
     const hasContent = isMedia ? media.ready : !pending && !fileRead && pages.length > 0;
     if (busy || connecting || !hasContent || (!toBadge && isMedia && !media.photos)) return;
     let target = device || knownDevice;
+    if (toBadge && !target && needsBluetooth()) return;
     const firstIndex = isMedia ? 0 : mode === "selected" ? pageIndex : mode === "all" ? (resume?.index ?? 0) : 0;
     const totalPages = mode === "selected" ? 1 : pages.length - firstIndex;
     if (toBadge && !isMedia) resume = null;

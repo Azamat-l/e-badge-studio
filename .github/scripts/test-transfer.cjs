@@ -14,6 +14,8 @@ Object.assign(characteristic, {
   properties: { writeWithoutResponse: true },
   async startNotifications() { notify('{"type":13,"freespace":100}', 13); },
   async writeValueWithoutResponse(packet) {
+    assert.equal(this, characteristic);
+    sizes.push(packet.length);
     assert.equal(packet.reduce((sum, byte) => sum + byte, 0) % 256, 0);
     if (new TextDecoder().decode(packet.slice(8, 29)).includes('"number"')) page++;
     notify(page === 2 ? "{GetPacketFail}" : "{GetPacketSuccess}");
@@ -26,12 +28,19 @@ device.gatt = {
   async getCharacteristic() { return characteristic; },
   disconnect() { this.connected = false; },
 };
+const sizes = [];
+const browser = { userAgent: "Android" };
 const api = vm.runInNewContext(fs.readFileSync("dist/badge.js", "utf8") + "\nBeambox", {
-  navigator: { bluetooth: { requestDevice: async () => device } },
+  navigator: browser,
   BadgeI18n: { t: String, msg: String, error: key => new Error(key) },
   TextEncoder, TextDecoder, performance, setTimeout: fn => fn(),
 });
 async function test() {
+  assert.equal(api.canConnect(), false);
+  browser.bluetooth = {};
+  await assert.rejects(api.connect(() => {}), /noBluetooth/);
+  browser.bluetooth.requestDevice = async () => device;
+  assert.equal(api.canConnect(), true);
   const badge = await api.connect(() => {});
   const frames = [new Uint8Array(600), new Uint8Array(800)];
   const confirmed = [];
@@ -48,6 +57,20 @@ async function test() {
   const animation = {frameMs: 100, sequence: [0, 0, 1]};
   await badge.upload(frames, 1, progress, animation);
   assert.equal(badge.storage.sent, api.fileBytes(frames) + api.fileBytes(frames, animation));
+  assert.equal(Math.max(...sizes), 505);
+  badge.disconnect();
+  Object.assign(browser, { userAgent:"Safari", platform:"MacIntel", maxTouchPoints:5 });
+  assert.equal(api.appleMobile(), true);
+  sizes.length = 0;
+  characteristic.writeValue = characteristic.writeValueWithoutResponse;
+  delete characteristic.writeValueWithoutResponse;
+  const bridge = await api.connect(() => {});
+  await bridge.upload(frames, 1, progress);
+  await bridge.upload(frames, 1, progress, animation);
+  assert.equal(Math.max(...sizes), 180);
+  bridge.disconnect();
+  characteristic.properties.writeWithoutResponse = false;
+  await assert.rejects(api.connect(() => {}), /wrongProtocol/);
   console.log("Transfer, rejection, retry, animation and storage checks passed.");
 }
 test().catch(error => { console.error(error); process.exitCode = 1; });

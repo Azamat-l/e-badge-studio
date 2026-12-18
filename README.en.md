@@ -36,6 +36,13 @@ Your browser processes files locally. The interface supports 18 languages and re
 
 ## Compatibility
 
+For direct transfers, try Chrome on Android or Chrome or Edge on a Bluetooth-enabled computer. Safari and Firefox can edit files but do not expose Web Bluetooth by default.
+
+- **iPad and iPhone** — try [beacio](https://apps.apple.com/app/id6761301368) in Safari on iPadOS or iOS 18 or later. Enable the extension in Safari settings and allow access to the editor site.
+- **Desktop Firefox** — try [WebBT](https://addons.mozilla.org/firefox/addon/webbt/) with WebBT Server. Save your work before reloading.
+
+These are third-party extensions. Transfers to physical badges through them have not been verified.
+
 Transfers require a browser with Web Bluetooth support and a badge with Bluetooth LE service `01F0`. Animation support depends on the firmware. For a first test, try sending two numbered pages.
 
 If the badge does not report free space, the storage meter counts only files the badge has confirmed receiving in the current session.

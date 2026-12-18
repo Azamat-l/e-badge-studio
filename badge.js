@@ -108,18 +108,27 @@ const Beambox = (() => {
   }
 
   const sessions = new Map();
+  // Extensions may install the API after the editor has loaded.
+  function canConnect() {
+    return typeof navigator.bluetooth?.requestDevice === "function";
+  }
+  function appleMobile() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
   async function connect(onDisconnect, openImmediately = true, onSpace = () => {}) {
-    if (!navigator.bluetooth) throw localizedError("noBluetooth");
+    if (!canConnect()) throw localizedError("noBluetooth");
     const device = await navigator.bluetooth.requestDevice({
       acceptAllDevices: true,
       optionalServices: [serviceId],
     });
 
+    if (!device?.gatt?.connect) throw localizedError("missingService");
     if (!sessions.has(device.id)) sessions.set(device.id, { sent: 0 });
     const session = sessions.get(device.id);
     let spaceRevision = 0;
     let estimated = false;
-    let characteristic;
+    let writePacket;
     let notify;
     let receipt = null;
     let freeBytes = null;
@@ -158,7 +167,7 @@ const Beambox = (() => {
     function clearLink() {
       notify?.removeEventListener("characteristicvaluechanged", receive);
       device.removeEventListener("gattserverdisconnected", handleDisconnect);
-      characteristic = null;
+      writePacket = null;
       notify = null;
       ready = false;
     }
@@ -181,10 +190,16 @@ const Beambox = (() => {
       try {
         const server = await device.gatt.connect();
         const service = await server.getPrimaryService(serviceId);
-        characteristic = await service.getCharacteristic(0x01f1);
-        if (!characteristic.properties.writeWithoutResponse) {
+        const characteristic = await service.getCharacteristic(0x01f1);
+        const props = characteristic.properties;
+        // Legacy bridges may only expose writeValue. Never retry a sent packet
+        // with another method, as the badge could have already received it.
+        const write = characteristic.writeValueWithoutResponse ??
+          (props?.writeWithoutResponse && !props.write ? characteristic.writeValue : null);
+        if (typeof write !== "function" || props?.writeWithoutResponse === false) {
           throw localizedError("wrongProtocol");
         }
+        writePacket = write.bind(characteristic);
         notify = await service.getCharacteristic(0x01f2);
         notify.addEventListener("characteristicvaluechanged", receive);
         await notify.startNotifications();
@@ -261,7 +276,8 @@ const Beambox = (() => {
       const command = animatedData ? animationCommand : imageCommand;
       const requiredBytes = animatedData ? animatedData.length : fileBytes(frames);
       const acknowledgeEachPacket = Boolean(animatedData) || frames.length > 1;
-      const chunkSize = acknowledgeEachPacket ? acknowledgedPayloadSize : payloadSize;
+      // Keep iOS bridge writes within 180 bytes including the 9-byte header/checksum.
+      const chunkSize = appleMobile() ? 171 : acknowledgeEachPacket ? acknowledgedPayloadSize : payloadSize;
       if (ready && !estimated && freeBytes !== null && requiredBytes > freeBytes) {
         throw localizedError("storageFull");
       }
@@ -279,17 +295,20 @@ const Beambox = (() => {
           if (!ready || !device.gatt.connected) {
             throw localizedError("closedBefore", { page });
           }
+          // Both packet counters are unsigned 16-bit integers. Check before
+          // announcing a transfer so the badge never waits for a truncated file.
+          const data = animatedData || imageContainer(frames[index]);
+          const payload = contentMessage(command, data);
+          const count = Math.ceil(payload.length / chunkSize);
+          if (count > 0xffff) throw localizedError("overBytes", { size: Math.ceil((payload.length - 0xffff * chunkSize) / 1024) + " KiB" });
           onProgress({ page, sent: 0, total: 1 });
           // Start a fresh image transaction without closing the BLE connection.
           receipt = { result: null, acceptSuccess: true };
-          await characteristic.writeValueWithoutResponse(packet(imageCommand, announceImage, 0, 1));
+          await writePacket(packet(imageCommand, announceImage, 0, 1));
           await waitForAck(page, msg("startUpload"), 5000);
           await sleep(100);
 
-          const data = animatedData || imageContainer(frames[index]);
-          const payload = contentMessage(command, data);
           let beforeFinalPacket;
-          const count = Math.ceil(payload.length / chunkSize);
           let packetAcks = acknowledgeEachPacket;
           let groupEnd = 0;
           if (!packetAcks) receipt = { result: null, acceptSuccess: false };
@@ -308,7 +327,7 @@ const Beambox = (() => {
             const part = payload.subarray(start, start + chunkSize);
             if (packetIndex === count - 1) beforeFinalPacket = spaceRevision;
             try {
-              await characteristic.writeValueWithoutResponse(packet(command, part, packetIndex, count));
+              await writePacket(packet(command, part, packetIndex, count));
             } catch (error) {
               throw localizedError("writeFailed", { page, index: packetIndex + 1, total: count, detail: error.message });
             }
@@ -356,5 +375,5 @@ const Beambox = (() => {
     };
   }
 
-  return { connect, fileBytes };
+  return { connect, fileBytes, canConnect, appleMobile };
 })();

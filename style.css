@@ -68,13 +68,19 @@ button:disabled,select:disabled { color: var(--muted); border-color: var(--line)
 .about-icon { color: var(--muted); }
 #open-about:hover .about-icon { color: var(--accent); }
 html:has(#about[open]) { overflow: hidden; }
-#about {
+#ble-help,#about {
   width: min(640px,100% - 24px); max-width: none; max-height: calc(100dvh - 24px);
   margin: auto; padding: 20px 24px 24px; border: 1px solid var(--control);
   border-radius: 20px; background: var(--surface); color: var(--ink);
   box-shadow: 0 24px 90px #0004; overscroll-behavior: contain;
 }
-#about::backdrop { background: #07090cb3; }
+#ble-help::backdrop,#about::backdrop { background: #07090cb3; }
+#ble-help { width: min(440px,100% - 24px); }
+#ble-help header { display:flex; align-items:center; justify-content:space-between; }
+#ble-help header button { padding:0; width:36px; min-height:36px; font-size:22px; }
+#ble-help p { margin-block:14px; line-height:1.55; }
+#ble-help a { color:var(--accent-ink); overflow-wrap:anywhere; text-underline-offset:3px; }
+#ble-help #ble-retry { display:block; width:100%; margin-top:20px; }
 #about header,#about address,#about a { display: flex; align-items: center; gap: 10px; }
 #about header { justify-content: space-between; }
 #about header button { width: 36px; min-height: 36px; padding: 0; }
