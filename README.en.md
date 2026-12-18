@@ -1,0 +1,45 @@
+<h1 align="center">E-badge studio<br>Cheat sheets, photos and videos for Beambox badges</h1>
+
+<p align="center"><a href="README.md">Русский</a> · <strong>English</strong></p>
+
+<p align="center">
+  Add text, documents, photos, videos and GIFs to your badge directly from your browser.<br>
+  <a href="docs/guide.md">Guide (in Russian)</a> · <a href="#getting-started">Getting started</a> · <a href="#compatibility">Compatibility</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/nano.png" width="49%" alt="Lime green Nano displaying a pixel heart">
+  <img src="docs/images/nikko.png" width="49%" alt="Silver Nikko displaying a pixel art sunset">
+</p>
+
+Keep a formula sheet, study notes or a glossary on your badge. Paste text or open a document and the editor will split it into pages that fit the round **360 × 360** display. Send them over Bluetooth and flip through them at your own pace.
+
+## Getting started
+
+1. Select **Code → Download ZIP** and extract the archive.
+2. Open `index.html` in Chrome or Edge. On Windows, you can also run `start.cmd`.
+3. Add text or media and check the preview.
+4. Enable Bluetooth on your badge, click the send button and select your device.
+
+![A calculus cheat sheet in the editor and on the round badge display](docs/images/editor-en.png)
+
+## Features
+
+- **Text and documents.** Turn TXT, Markdown, PDF and DOCX files into pages you can advance manually on the badge. Download a single JPEG or a ZIP of all pages.
+- **Photos and slideshows.** Crop photos, drag them into the right order and choose how long each slide stays on screen.
+- **Videos and GIFs.** Trim a clip to 10 seconds or less and choose the frame rate. The badge receives the animation without audio.
+- **Preview.** Check compression and file size, choose a case color and rotate a 3D model of the Nano or Nikko.
+
+Your browser processes files locally. The interface supports 18 languages and remembers your language, theme and case color.
+
+## Compatibility
+
+Transfers require a browser with Web Bluetooth support and a badge with Bluetooth LE service `01F0`. Animation support depends on the firmware. For a first test, try sending two numbered pages.
+
+If the badge does not report free space, the storage meter counts only files the badge has confirmed receiving in the current session.
+
+---
+
+[Developer on GitHub](https://github.com/Azamat-l) · [Email the developer](mailto:Azamatlepshokov33@gmail.com) · [BadgeUploader protocol](https://github.com/Menrix/BadgeUploader/blob/main/PROTOCOL.md) · [Third-party libraries](vendor/)
+
+E-badge studio is a free, independent project. It is not affiliated with or endorsed by the manufacturer of Beambox devices. All trademarks belong to their respective owners.

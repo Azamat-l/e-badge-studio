@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src blob:; base-uri 'none'; form-action 'none'">
+  <title>E-badge studio</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="translations.js"></script>
+  <script defer src="i18n.js"></script>
+  <script defer src="vendor/jpeg-js-encoder.js"></script>
+  <script defer src="pages.js"></script>
+  <script defer src="document-layout.js"></script>
+  <script defer src="documents.js"></script>
+  <script defer src="badge.js"></script>
+  <script defer src="media.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="palette.js"></script>
+  <script defer src="software-viewer.js"></script>
+  <script defer src="viewer.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <button type="button" class="brand" id="open-about" aria-haspopup="dialog" aria-controls="about" data-i18n-title="about" aria-labelledby="brand-name about-label"><span class="logo" aria-hidden="true"><svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor"><path d="M3 3h3v1h1v1h2V4h1V3h3v1h1v1h1v3h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H7v-1H6v-1H5v-1H4v-1H3V9H2V8H1V5h1V4h1z"/></svg></span><span id="brand-name" data-i18n="title">E-badge studio</span>
+        <svg class="about-icon" aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 5.5V7"/></svg>
+        <span class="sr-only" id="about-label" data-i18n="about">О программе</span>
+      </button>
+      <div class="top-tools">
+        <div class="connection"><span id="connection"><i></i><span>Значок не подключён</span></span><button id="connect" type="button">Подключить</button></div>
+        <div class="preferences">
+          <label class="siteTheme"><span class="sr-only" data-i18n="siteTheme">Тема сайта</span>
+            <select id="site-theme" data-i18n-title="siteTheme">
+              <option value="system" data-i18n="autoTheme">Как в системе</option>
+              <option value="light" data-i18n="lightTheme">Светлая</option>
+              <option value="dark" data-i18n="darkTheme">Тёмная</option>
+            </select>
+          </label>
+          <label class="language"><span class="sr-only" data-i18n="language">Язык</span>
+            <select id="site-language" dir="ltr" data-i18n-title="language"></select>
+          </label>
+          <button id="palette-button" type="button" popovertarget="palette" data-i18n-label="caseColor" data-i18n-title="caseColor"></button>
+          <button id="model-toggle" type="button" aria-pressed="true" data-i18n-title="modelMode" data-i18n-label="modelMode">3D</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <section id="palette" popover aria-labelledby="palette-heading">
+    <div class="palette-head">
+      <h2 id="palette-heading" data-i18n="caseColor">Цвет корпуса</h2>
+      <button type="button" popovertarget="palette" popovertargetaction="hide" data-i18n-label="closeModel">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4l10 10M4 14 14 4"/></svg>
+      </button>
+    </div>
+    <div id="case-options"></div>
+    <label class="check"><input id="link-color" type="checkbox" checked><span data-i18n="matchAccent"></span></label>
+    <div id="accent-options" hidden></div>
+  </section>
+  <main>
+    <div class="toolbar">
+      <div class="intro">
+        <h1 data-i18n="intro">Редактор экрана</h1>
+        <p data-i18n="description">Совместимо с электронными значками Beambox</p>
+      </div>
+      <div class="mode-switch" role="group" aria-label="Что загрузить" data-i18n-label="uploadType">
+        <button id="mode-text" type="button" aria-pressed="true" aria-controls="text-editor" data-i18n="text">Текст</button>
+        <button id="mode-media" type="button" aria-pressed="false" aria-controls="media-editor" data-i18n="mediaTab">Фото, видео и GIF</button>
+      </div>
+    </div>
+    <div class="workspace">
+      <section id="text-editor" class="panel setup" aria-labelledby="file-heading">
+        <h2 id="file-heading" data-i18n="sourceText">Текст и документы</h2>
+        <div id="drop" class="drop">
+          <span class="file-icon" id="file-format" aria-hidden="true"></span>
+          <div class="file-copy">
+            <strong id="filename">Перетащите файл сюда</strong>
+            <span id="filehint">TXT, PDF, DOCX, Markdown</span>
+          </div>
+          <input id="file" type="file" accept=".txt,.pdf,.docx,.md,.markdown" hidden>
+          <button id="pick" type="button" class="secondary" data-i18n="selectFile">Выбрать файл</button>
+        </div>
+        <label class="sr-only" for="source" data-i18n="badgeText">Текст на экране</label>
+        <textarea id="source" dir="auto" placeholder="Введите или вставьте текст" data-i18n-placeholder="pasteText" spellcheck="false"></textarea>
+        <div class="document-controls" id="document-controls" hidden>
+          <p id="document-layout-hint" data-i18n="documentFormatHint">Документ разбит на крупные кадры для круглого экрана.</p>
+          <div class="font-settings" id="markdown-font-settings" hidden>
+            <label for="markdown-font" data-i18n="fontSize">Размер текста</label><output id="markdown-font-value" for="markdown-font">24 px</output>
+            <input id="markdown-font" type="range" min="14" max="36" value="24">
+          </div>
+          <input id="markdown-assets" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" multiple hidden>
+          <button type="button" class="secondary" id="pick-markdown-assets" data-i18n="addMarkdownImages" hidden>Добавить изображения</button>
+          <button type="button" class="secondary" id="return-to-text" data-i18n="returnToText">Вернуться к тексту</button>
+          <p id="markdown-image-status" class="message" aria-live="polite" hidden></p>
+        </div>
+        <div class="settings" id="text-settings">
+          <h2 data-i18n="formatting">Оформление</h2>
+          <div class="font-settings">
+            <label for="font" data-i18n="fontSize">Размер текста</label><output id="font-value" for="font">22 px</output>
+            <input id="font" type="range" min="14" max="36" value="22">
+          </div>
+          <div class="theme-setting">
+            <label><span data-i18n="badgeTheme">Цвет текста и фона</span><select id="theme"><option value="dark" data-i18n="lightText">Белый на чёрном</option><option value="paper" data-i18n="darkText">Чёрный на белом</option><option value="custom" data-i18n="customColors">Свои цвета</option></select></label>
+          </div>
+          <div class="color-settings" id="custom-colors" hidden>
+            <label class="color-field">
+              <input id="text-color" type="color" value="#faf5e8">
+              <span><span data-i18n="textColor">Цвет текста</span><output id="text-color-value" for="text-color">#FAF5E8</output></span>
+            </label>
+            <label class="color-field">
+              <input id="background-color" type="color" value="#15141a">
+              <span><span data-i18n="backgroundColor">Цвет фона</span><output id="background-color-value" for="background-color">#15141A</output></span>
+            </label>
+          </div>
+          <label class="check"><input id="numbered" type="checkbox" checked><span data-i18n="pageNumbers">Номера страниц</span></label>
+        </div>
+        <div class="quality-field">
+          <label for="document-quality" data-i18n="jpegQuality">Качество JPEG</label>
+          <output id="document-quality-value" for="document-quality">Авто · 78</output>
+          <input id="document-quality" aria-describedby="document-quality-hint" type="range" min="45" max="96" value="78">
+          <small id="document-quality-hint" data-i18n="qualityHint">Чем ниже качество, тем меньше файл</small>
+          <button id="document-quality-auto" type="button" class="quiet" data-i18n="autoQuality" hidden>Автоподбор</button>
+        </div>
+        <p id="editor-status" class="message" aria-live="polite" hidden></p>
+      </section>
+      <section id="media-editor" class="panel setup" aria-labelledby="media-heading" hidden>
+        <h2 id="media-heading" data-i18n="mediaFiles">Медиафайлы</h2>
+        <div id="media-drop" class="drop">
+          <span class="file-icon" aria-hidden="true"></span>
+          <div class="file-copy">
+            <strong data-i18n="dropFiles">Перетащите файлы сюда</strong>
+            <span>JPG, PNG, WebP · GIF · MP4, WebM, MOV</span>
+          </div>
+          <input id="media-input" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.mov,.m4v" multiple hidden>
+          <button id="media-pick" type="button" class="secondary" data-i18n="selectFiles">Выбрать файлы</button>
+        </div>
+        <div id="media-files" hidden>
+          <div class="library-head">
+            <h2 id="media-list-heading" data-i18n="files">Порядок файлов</h2>
+            <div class="media-actions">
+              <button type="button" id="media-up" data-i18n-label="moveUp" data-i18n-title="moveUp"></button>
+              <button type="button" id="media-down" data-i18n-label="moveDown" data-i18n-title="moveDown"></button>
+              <button type="button" id="media-remove" data-i18n-label="removeFile" data-i18n-title="removeFile"></button>
+            </div>
+          </div>
+          <ol id="media-order" class="library-list" aria-labelledby="media-list-heading"></ol>
+        </div>
+        <div class="settings" id="media-settings" hidden>
+          <h2 data-i18n="badgePlayback">Показ на значке</h2>
+          <div class="media-options">
+            <label id="media-kind-field" hidden><span data-i18n="playbackMode">Режим</span><select id="media-kind"><option value="photos" data-i18n="separatePhotos">Отдельные фото</option><option value="slideshow" data-i18n="slideshow">Слайд-шоу</option></select></label>
+            <label id="media-slide-field" hidden><span data-i18n="timePerPhoto">Длительность показа фото</span><select id="media-slide"><option value="2" data-i18n="seconds2">2 секунды</option><option value="3" data-i18n="seconds3" selected>3 секунды</option><option value="5" data-i18n="seconds5">5 секунд</option><option value="10" data-i18n="seconds10">10 секунд</option></select></label>
+            <label id="media-fps-field" hidden><span data-i18n="fps">Кадров в секунду</span><select id="media-fps"><option value="10" selected>10</option><option value="20">20</option></select></label>
+          </div>
+          <div class="quality-field">
+            <label for="media-quality" data-i18n="jpegQuality">Качество JPEG</label>
+            <output id="media-quality-value" for="media-quality"></output>
+            <input id="media-quality" aria-describedby="media-quality-hint" type="range" min="45" max="92" value="72">
+            <small id="media-quality-hint" data-i18n="qualityHint">Чем ниже качество, тем меньше файл</small>
+            <button id="media-quality-auto" type="button" class="quiet" data-i18n="autoQuality" hidden>Автоподбор</button>
+          </div>
+        </div>
+        <p id="media-status" class="message" aria-live="polite" hidden></p>
+      </section>
+      <section class="panel preview" aria-labelledby="preview-heading">
+        <div class="preview-head"><h2 id="preview-heading" data-i18n="preview">Предпросмотр</h2><span>360 × 360 px</span></div>
+        <div class="stage">
+          <div class="device">
+            <div class="badge-face">
+              <canvas id="screen" width="360" height="360" role="img" aria-label="Предпросмотр страницы"></canvas>
+              <div id="media-frame" class="media-frame" role="group" data-i18n-label="crop" aria-describedby="media-crop-hint" tabindex="0" hidden>
+                <canvas id="media-compressed" class="media-screen" width="360" height="360" role="img" data-i18n-label="compressedMediaPreview"></canvas>
+                <video id="media-video" muted playsinline preload="auto" hidden></video>
+              </div>
+              <div class="empty" id="empty" aria-hidden="true"><span>Аа</span><small>Здесь появится текст</small></div>
+              <button id="media-play" type="button" hidden>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path class="play-icon" d="M7 4.8a1.4 1.4 0 0 1 2.1-1.2l12 7.2a1.4 1.4 0 0 1 0 2.4l-12 7.2A1.4 1.4 0 0 1 7 19.2Z"/>
+                  <g class="pause-icon"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></g>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <button type="button" class="badge-view" id="badge-view" data-i18n-label="expandModel" data-i18n-title="expandModel" aria-haspopup="dialog">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+          </button>
+        </div>
+        <div class="pager">
+          <button id="prev" type="button" class="secondary arrow" data-i18n-label="previousPage" disabled></button>
+          <label for="page" class="sr-only" data-i18n="page">Страница</label>
+          <select id="page" disabled><option>Нет страниц</option></select>
+          <button id="next" type="button" class="secondary arrow" data-i18n-label="nextPage" disabled></button>
+        </div>
+        <div id="media-playback" class="media-playback" hidden>
+          <div class="timeline" id="media-timeline" role="group" data-i18n-label="timeline" hidden>
+            <div class="timeline-times">
+              <output id="media-in-time" for="media-in"></output>
+              <output id="media-selection-time" for="media-in media-out"></output>
+              <output id="media-out-time" for="media-out"></output>
+            </div>
+            <div class="timeline-track" id="media-track">
+              <div class="timeline-strip" id="media-strip" aria-hidden="true"></div>
+              <div class="timeline-selection" aria-hidden="true"></div>
+              <label for="media-in" class="sr-only" data-i18n="trimStart">Начало фрагмента</label>
+              <input id="media-in" class="timeline-handle timeline-in" type="range" min="0" max="3" step="0.01" value="0" data-i18n-title="trimStart">
+              <label for="media-out" class="sr-only" data-i18n="trimEnd">Конец фрагмента</label>
+              <input id="media-out" class="timeline-handle timeline-out" type="range" min="0" max="3" step="0.01" value="3" data-i18n-title="trimEnd">
+              <label for="media-scrub" class="sr-only" data-i18n="clipPosition">Позиция воспроизведения</label>
+              <input id="media-scrub" class="timeline-handle timeline-cursor" type="range" min="0" max="3" step="0.01" value="0">
+            </div>
+            <div class="timeline-meta">
+              <output id="media-time" for="media-scrub"></output>
+              <small data-i18n="timelineHint">Перетащите границы · до 10 с</small>
+            </div>
+          </div>
+        </div>
+        <div id="media-crop" class="crop-panel" hidden>
+          <div class="crop-head">
+            <h2 data-i18n="crop">Кадрирование</h2>
+            <button id="media-reset" class="quiet" type="button" data-i18n="resetCrop">Сбросить кадр</button>
+          </div>
+          <div class="crop-options">
+            <label><span data-i18n="fit">Заполнение</span><select id="media-fit"><option value="cover" data-i18n="cover">Заполнить экран</option><option value="contain" data-i18n="contain">Вписать в круг</option></select></label>
+            <div class="crop-zoom">
+              <label for="media-zoom" data-i18n="zoom">Масштаб</label><output id="media-zoom-value" for="media-zoom">100%</output>
+              <input id="media-zoom" type="range" min="1" max="3" value="1" step="0.01">
+            </div>
+          </div>
+          <p id="media-crop-hint" data-i18n="cropHint">Перетащите изображение в круге или используйте стрелки на клавиатуре.</p>
+        </div>
+      </section>
+    </div>
+    <section class="panel delivery" data-i18n-label="delivery">
+      <div><h2>Сохранение и отправка</h2><p id="summary">Введите текст или выберите документ</p></div>
+      <div class="actions">
+        <button id="download" type="button" class="secondary" disabled>Скачать JPEG</button>
+        <button id="send-one" type="button" class="secondary" data-i18n="sendPage" disabled>Отправить эту страницу</button>
+        <button id="send" type="button" class="primary" disabled>Отправить все</button>
+      </div>
+      <div class="storage" id="storage">
+        <div class="storage-info">
+          <strong data-i18n="badgeStorage">Память значка · 16 МБ</strong>
+          <span class="storage-base"><span id="storage-used"></span>
+            <button type="button" id="storage-reset" data-i18n="resetCounter" hidden>Сбросить счётчик</button>
+          </span>
+          <span id="storage-next"></span>
+        </div>
+        <div class="storage-track" aria-hidden="true"><i id="storage-solid"></i><i id="storage-plan"></i></div>
+        <span id="storage-warning" role="status" hidden></span>
+      </div>
+      <progress id="progress" max="1" value="0" data-i18n-label="progress" hidden></progress>
+      <p id="transfer-status" class="message" aria-live="polite" hidden></p>
+    </section>
+    <footer class="project-note" data-i18n="projectNote">E-badge studio — бесплатный независимый проект. Он не связан с производителем Beambox и не одобрен им. Все товарные знаки принадлежат их владельцам.</footer>
+  </main>
+  <dialog id="about" aria-labelledby="about-title">
+    <header>
+      <h2 id="about-title" data-i18n="about">О программе</h2>
+      <form method="dialog">
+        <button type="submit" data-i18n-label="closeModel" autofocus>
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 5l10 10M5 15L15 5"/></svg>
+        </button>
+      </form>
+    </header>
+    <div class="about-body">
+      <figure>
+        <svg viewBox="391 223 593 612" role="img" aria-label="Beambox Nano">
+          <clipPath id="nano-outline">
+            <path d="M414 425C428 322 505 240 611 240C782 237 965 427 966 596C970 730 880 823 765 818C644 815 494 705 437 580Q423 562 411 490Q405 445 414 425Z"/>
+          </clipPath>
+          <image href="nano-reference.png" width="1030" height="1280" clip-path="url(#nano-outline)"/>
+        </svg>
+        <figcaption dir="ltr">Nano · 360 × 360 px</figcaption>
+      </figure>
+      <div>
+        <h3 dir="ltr">E-badge studio</h3>
+        <p data-i18n="description"></p>
+        <p data-i18n="aboutText"></p>
+      </div>
+    </div>
+    <h3 class="contact-heading" data-i18n="aboutContact">Контакты автора</h3>
+    <address>
+      <a href="mailto:Azamatlepshokov33@gmail.com">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg>
+        <bdi>Azamatlepshokov33@gmail.com</bdi>
+      </a>
+      <a href="https://github.com/Azamat-l" target="_blank" rel="noopener noreferrer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg>
+        <bdi>GitHub · Azamat-l</bdi>
+      </a>
+    </address>
+    <p class="about-note" data-i18n="projectNote"></p>
+  </dialog>
+  <dialog id="studio" aria-labelledby="model-title">
+    <strong id="model-title">Nano</strong>
+    <button id="model-close" type="button" data-i18n-label="closeModel" data-i18n-title="closeModel" autofocus></button>
+    <div id="orbit"></div>
+    <div class="model-tools">
+      <span data-i18n="orbitHint"></span>
+      <div>
+        <button id="model-front" type="button" data-i18n="front"></button>
+        <button id="model-back" type="button" data-i18n="back"></button>
+        <button id="model-stand" type="button" data-i18n="stand" aria-pressed="true" hidden></button>
+        <button id="zoom-out" type="button" data-i18n-label="zoomOut"></button>
+        <button id="zoom-in" type="button" data-i18n-label="zoomIn"></button>
+      </div>
+    </div>
+    <p id="model-error" role="alert" data-i18n="modelError" hidden></p>
+  </dialog>
+</body>
+</html>
